@@ -31,7 +31,23 @@ abstract class AddressTrimFormatterBase extends AddressPlainFormatter {
     if (is_array($element['#locality'])) {
       $element['#locality'] = $element['#locality']['code'];
     }
+    $element['#street'] = $this->capitalize($element['#address_line1']);
+    $element['#city'] = $this->capitalize($element['#locality']);
     return $element;
+  }
+
+  /**
+   * Raises the first letter of each word, and leaves other letters as they are.
+   *
+   * A letter after a number or an apostrophe does not start a word, as in "2nd"
+   * and "McDonald's".
+   */
+  protected function capitalize(string $text): string {
+    return preg_replace_callback(
+      '/(?<![\p{L}\p{M}\p{N}\'’])\p{Ll}/u',
+      fn (array $match) => mb_strtoupper($match[0]),
+      $text,
+    ) ?? $text;
   }
 
 }

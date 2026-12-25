@@ -111,6 +111,61 @@ class FormatterTest extends KernelTestBase {
   }
 
   /**
+   * Tests that a postcode also matches its ZIP+4 form, and only in the US.
+   */
+  public function testPostcodeMatching(): void {
+    $this->assertSame('100 Main St', $this->renderAddress('postcode', ['postal_code' => '06511-1234'] + self::CAMPUS));
+    $this->assertStringContainsString('New Haven', $this->renderAddress('postcode', ['postal_code' => '065111'] + self::CAMPUS));
+    $this->assertSame('1 Rue A<br>Grasse, 06510<br>France', $this->renderAddress('postcode', [
+      'country_code' => 'FR',
+      'locality' => 'Grasse',
+      'postal_code' => '06510',
+      'address_line1' => '1 rue A',
+    ]));
+  }
+
+  /**
+   * Tests other settings than the defaults.
+   */
+  public function testSettings(): void {
+    $settings = ['country' => 'GB', 'postcodes' => ['SW1A 1AA']];
+    $this->assertSame('10 Downing Street', $this->renderAddress('postcode', self::LONDON, $settings));
+    $this->assertSame('10 Downing Street<br>London, N1<br>', $this->renderAddress('postcode', ['postal_code' => 'N1'] + self::LONDON, $settings));
+    $this->assertStringEndsWith('New Haven, CT, 06511<br>United States', $this->renderAddress('postcode', self::CAMPUS, $settings));
+
+    $settings = ['countries' => ['GB', 'FR']];
+    $this->assertSame('10 Downing Street<br>London, SW1A 1AA<br>', $this->renderAddress('homecountry', self::LONDON, $settings));
+    $this->assertStringEndsWith('<br>United States', $this->renderAddress('homecountry', self::CAMPUS, $settings));
+  }
+
+  /**
+   * Tests that only the first letters of words are raised.
+   */
+  public function testCapitals(): void {
+    foreach ([
+      '12 east 2nd st' => '12 East 2nd St',
+      "McDonald's IBM NE" => 'McDonald&#039;s IBM NE',
+      'winston-salem élan' => 'Winston-Salem Élan',
+    ] as $entered => $shown) {
+      $this->assertSame($shown, $this->renderAddress('postcode', ['address_line1' => $entered] + self::CAMPUS));
+      $this->assertSame("$shown<br>", $this->renderAddress('homecountry', ['country_code' => 'US', 'address_line1' => $entered]));
+      $this->assertSame("$shown<br>", $this->renderAddress('homecountry', ['country_code' => 'US', 'locality' => $entered]));
+    }
+  }
+
+  /**
+   * Tests that commas only separate parts that exist.
+   */
+  public function testCommas(): void {
+    foreach (['postcode', 'homecountry'] as $formatter) {
+      $this->assertSame('10 Downing Street<br>London, SW1A 1AA<br>United Kingdom', $this->renderAddress($formatter, self::LONDON));
+      $this->assertSame('10001<br>', $this->renderAddress($formatter, ['country_code' => 'US', 'postal_code' => '10001']));
+      $this->assertSame('CT<br>', $this->renderAddress($formatter, ['country_code' => 'US', 'administrative_area' => 'CT']));
+      $this->assertSame('', $this->renderAddress($formatter, ['country_code' => 'US']));
+    }
+  }
+
+  /**
    * Tests that a campus address without a first line shows nothing.
    */
   public function testPostcodeWithoutStreet(): void {

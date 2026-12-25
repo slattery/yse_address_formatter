@@ -1,0 +1,24 @@
+field.formatter.settings.address_trim_by_homecountry:
+  type: mapping
+  label: 'Trim Homecountry off of Addresses settings'
+  mapping:
+    countries:
+      type: sequence
+      label: 'Home countries'
+      sequence:
+        type: string
+        label: 'Country code'
+
+field.formatter.settings.address_trim_by_postcode:
+  type: mapping
+  label: 'Trim by Postcode settings'
+  mapping:
+    country:
+      type: string
+      label: 'Home country'
+    postcodes:
+      type: sequence
+      label: 'Postcodes'
+      sequence:
+        type: string
+        label: 'Postcode'
