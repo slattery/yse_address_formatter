@@ -94,9 +94,9 @@ class FormatterTest extends KernelTestBase {
       ->view(['type' => "address_trim_by_$formatter", 'settings' => $settings]);
     $this->assertSame("address_trim_by_$formatter", $build['#formatter']);
     $html = (string) $this->container->get('renderer')->renderInIsolation($build[0]);
-    $html = trim(preg_replace(['/\s+/', '/ ?<br> ?/'], [' ', '<br>'], $html));
+    $html = trim(preg_replace(['/\s+/', '/ ?<br> ?/'], [' ', '<br>'], $html), ' ');
     $this->assertMatchesRegularExpression('@^<span class="address" translate="no">.*</span>$@', $html);
-    return trim(substr($html, strlen('<span class="address" translate="no">'), -strlen('</span>')));
+    return trim(substr($html, strlen('<span class="address" translate="no">'), -strlen('</span>')), ' ');
   }
 
   /**
@@ -129,12 +129,15 @@ class FormatterTest extends KernelTestBase {
    */
   public function testSettings(): void {
     $settings = ['country' => 'GB', 'postcodes' => ['SW1A 1AA']];
+    $other = ['postal_code' => 'N1'] + self::LONDON;
     $this->assertSame('10 Downing Street', $this->renderAddress('postcode', self::LONDON, $settings));
-    $this->assertSame('10 Downing Street<br>London, N1<br>', $this->renderAddress('postcode', ['postal_code' => 'N1'] + self::LONDON, $settings));
-    $this->assertStringEndsWith('New Haven, CT, 06511<br>United States', $this->renderAddress('postcode', self::CAMPUS, $settings));
+    $this->assertSame('10 Downing Street<br>London, N1<br>', $this->renderAddress('postcode', $other, $settings));
+    $campus = $this->renderAddress('postcode', self::CAMPUS, $settings);
+    $this->assertStringEndsWith('New Haven, CT, 06511<br>United States', $campus);
 
     $settings = ['countries' => ['GB', 'FR']];
-    $this->assertSame('10 Downing Street<br>London, SW1A 1AA<br>', $this->renderAddress('homecountry', self::LONDON, $settings));
+    $london = $this->renderAddress('homecountry', self::LONDON, $settings);
+    $this->assertSame('10 Downing Street<br>London, SW1A 1AA<br>', $london);
     $this->assertStringEndsWith('<br>United States', $this->renderAddress('homecountry', self::CAMPUS, $settings));
   }
 
@@ -147,9 +150,11 @@ class FormatterTest extends KernelTestBase {
       "McDonald's IBM NE" => 'McDonald&#039;s IBM NE',
       'winston-salem élan' => 'Winston-Salem Élan',
     ] as $entered => $shown) {
-      $this->assertSame($shown, $this->renderAddress('postcode', ['address_line1' => $entered] + self::CAMPUS));
-      $this->assertSame("$shown<br>", $this->renderAddress('homecountry', ['country_code' => 'US', 'address_line1' => $entered]));
-      $this->assertSame("$shown<br>", $this->renderAddress('homecountry', ['country_code' => 'US', 'locality' => $entered]));
+      $street = ['country_code' => 'US', 'address_line1' => $entered];
+      $city = ['country_code' => 'US', 'locality' => $entered];
+      $this->assertSame($shown, $this->renderAddress('postcode', $street + self::CAMPUS));
+      $this->assertSame("$shown<br>", $this->renderAddress('homecountry', $street));
+      $this->assertSame("$shown<br>", $this->renderAddress('homecountry', $city));
     }
   }
 

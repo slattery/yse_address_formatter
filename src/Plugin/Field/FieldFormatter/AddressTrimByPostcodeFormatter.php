@@ -89,7 +89,7 @@ class AddressTrimByPostcodeFormatter extends AddressTrimFormatterBase {
     if (!$this->isHomeCountry($address)) {
       return FALSE;
     }
-    $postcode = trim($address->getPostalCode());
+    $postcode = trim($address->getPostalCode(), ' ');
     foreach ($this->getSetting('postcodes') as $match) {
       // The longer form of a ZIP code has a dash and four more digits.
       if ($postcode === $match || str_starts_with($postcode, "$match-")) {
