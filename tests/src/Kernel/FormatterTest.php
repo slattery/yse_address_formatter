@@ -165,7 +165,8 @@ class FormatterTest extends KernelTestBase {
     foreach (['postcode', 'homecountry'] as $formatter) {
       $this->assertSame('10 Downing Street<br>London, SW1A 1AA<br>United Kingdom', $this->renderAddress($formatter, self::LONDON));
       $this->assertSame('10001<br>', $this->renderAddress($formatter, ['country_code' => 'US', 'postal_code' => '10001']));
-      $this->assertSame('CT<br>', $this->renderAddress($formatter, ['country_code' => 'US', 'administrative_area' => 'CT']));
+      $html = $this->renderAddress($formatter, ['country_code' => 'US', 'administrative_area' => 'CT']);
+      $this->assertSame('CT<br>', $html);
       $this->assertSame('', $this->renderAddress($formatter, ['country_code' => 'US']));
     }
   }
