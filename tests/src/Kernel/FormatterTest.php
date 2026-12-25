@@ -126,6 +126,25 @@ class FormatterTest extends KernelTestBase {
   }
 
   /**
+   * Tests countries where Address handles the city as a subdivision.
+   */
+  public function testCityAsSubdivision(): void {
+    $addresses = [
+      'Grasse' => ['country_code' => 'FR', 'postal_code' => '06130'],
+      'Campinas' => ['country_code' => 'BR', 'administrative_area' => 'SP'],
+      'Xicheng Qu' => ['country_code' => 'CN', 'administrative_area' => 'BJ'],
+    ];
+    foreach (['postcode', 'homecountry'] as $formatter) {
+      foreach ($addresses as $city => $address) {
+        $this->assertStringContainsString("<br>$city, ", $this->renderAddress($formatter, [
+          'locality' => $city,
+          'address_line1' => '1 A',
+        ] + $address));
+      }
+    }
+  }
+
+  /**
    * Tests that markup in an address is shown as text.
    */
   public function testUnsafeMarkup(): void {
