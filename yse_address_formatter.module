@@ -5,32 +5,6 @@
  * Provides functionality for handling trimmed out addresses.
  */
 
-use Drupal\Core\Entity\EntityInterface;
-use Drupal\Core\Routing\RouteMatchInterface;
-use Drupal\Core\Url;
-
-/**
- * Implements hook_help().
- */
-function yse_address_formatter_help($route_name, RouteMatchInterface $route_match) {
-  if ($route_name == 'help.page.yse_address_formatter') {
-    $text = file_get_contents(__DIR__ . '/README.md');
-    if (!Drupal::moduleHandler()->moduleExists('markdown')) {
-      return '<pre>' . $text . '</pre>';
-    }
-    else {
-      /** @var \Drupal\markdown\PluginManager\ParserManagerInterface $parser_manager */
-      $parser_manager = \Drupal::service('plugin.manager.markdown.parser');
-      $parser = $parser_manager->getDefaultParser([
-        'render_strategy' => ['type' => 'none'],
-      ]);
-      return $parser->parse($text);
-    }
-  }
-  return NULL;
-}
-
-
 /**
  * Implements hook_theme().
  */
@@ -38,17 +12,21 @@ function yse_address_formatter_theme() {
   return [
     'address_trim_by_postcode' => [
       'variables' => [
-        'trim' => NULL,
+        'trim' => FALSE,
+        'show_country' => TRUE,
+        'street' => '',
+        'city' => '',
         'given_name' => '',
         'additional_name' => '',
         'family_name' => '',
         'organization' => '',
         'address_line1' => '',
         'address_line2' => '',
+        'address_line3' => '',
         'postal_code' => '',
         'sorting_code' => '',
         'dependent_locality' => [],
-        'locality' => [],
+        'locality' => '',
         'administrative_area' => [],
         'country' => [],
         'address' => NULL,
@@ -57,17 +35,20 @@ function yse_address_formatter_theme() {
     ],
     'address_trim_by_homecountry' => [
       'variables' => [
-        'trim' => NULL,
+        'trim' => FALSE,
+        'street' => '',
+        'city' => '',
         'given_name' => '',
         'additional_name' => '',
         'family_name' => '',
         'organization' => '',
         'address_line1' => '',
         'address_line2' => '',
+        'address_line3' => '',
         'postal_code' => '',
         'sorting_code' => '',
         'dependent_locality' => [],
-        'locality' => [],
+        'locality' => '',
         'administrative_area' => [],
         'country' => [],
         'address' => NULL,

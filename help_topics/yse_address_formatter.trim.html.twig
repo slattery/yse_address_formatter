@@ -1,0 +1,28 @@
+---
+label: 'Showing shorter addresses'
+top_level: true
+related:
+  - field_ui.manage_display
+---
+<h2>{% trans %}Goal{% endtrans %}</h2>
+<p>{% trans %}Leave out the parts of an address that local readers do not need, such as the city of an address on campus.{% endtrans %}</p>
+<h2>{% trans %}Which format to choose{% endtrans %}</h2>
+<dl>
+  <dt>{% trans %}<em>Trim by Postcode</em>{% endtrans %}</dt>
+  <dd>{% trans %}Shows only the first address line if the address is in the home country and has one of the chosen postcodes. Other addresses are shown in full, without the country if it is the home country.{% endtrans %}</dd>
+  <dt>{% trans %}<em>Trim Homecountry off of Addresses</em>{% endtrans %}</dt>
+  <dd>{% trans %}Shows addresses in full, without the country if it is one of the home countries.{% endtrans %}</dd>
+</dl>
+<h2>{% trans %}Steps{% endtrans %}</h2>
+<ol>
+  <li>{% trans %}Open the <em>Manage display</em> page of the content type, or of the other item that has the address field.{% endtrans %}</li>
+  <li>{% trans %}In the <em>Format</em> column of the address field, choose one of the two formats.{% endtrans %}</li>
+  <li>{% trans %}Click the gear icon to change the home country or the postcodes, then click <em>Update</em>.{% endtrans %}</li>
+  <li>{% trans %}Click <em>Save</em>.{% endtrans %}</li>
+</ol>
+<h2>{% trans %}Good to know{% endtrans %}</h2>
+<ul>
+  <li>{% trans %}Names, the organization and the third address line are never shown.{% endtrans %}</li>
+  <li>{% trans %}With <em>Trim by Postcode</em>, an address with a chosen postcode but no first address line shows nothing.{% endtrans %}</li>
+  <li>{% trans %}The first letter of each word in the first address line and the city is changed to a capital.{% endtrans %}</li>
+</ul>

@@ -1,233 +1,72 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\yse_address_formatter\Plugin\Field\FieldFormatter;
 
-use CommerceGuys\Addressing\AddressFormat\AddressField;
-use CommerceGuys\Addressing\AddressFormat\AddressFormat;
-use CommerceGuys\Addressing\AddressFormat\AddressFormatRepositoryInterface;
-use CommerceGuys\Addressing\Country\CountryRepositoryInterface;
-use CommerceGuys\Addressing\Locale;
-use CommerceGuys\Addressing\Subdivision\SubdivisionRepositoryInterface;
 use Drupal\address\AddressInterface;
-use Drupal\Core\Field\FormatterBase;
-use Drupal\Core\Field\FieldDefinitionInterface;
-use Drupal\Core\Field\FieldItemListInterface;
-use Drupal\Core\Language\LanguageInterface;
-use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Drupal\Core\Field\Attribute\FieldFormatter;
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 
 /**
- * Plugin implementation of the 'address_trim_by_homecountry' formatter.
- *
- * @FieldFormatter(
- *   id = "address_trim_by_homecountry",
- *   label = @Translation("Trim Homecountry off of Addresses"),
- *   field_types = {
- *     "address",
- *   },
- * )
+ * Shows an address, without the country if it is a home country.
  */
-class AddressTrimByHomecountryFormatter extends FormatterBase implements ContainerFactoryPluginInterface {
+#[FieldFormatter(
+  id: 'address_trim_by_homecountry',
+  label: new TranslatableMarkup('Trim Homecountry off of Addresses'),
+  field_types: ['address'],
+)]
+class AddressTrimByHomecountryFormatter extends AddressTrimFormatterBase {
 
   /**
-   * The address format repository.
-   *
-   * @var \CommerceGuys\Addressing\AddressFormat\AddressFormatRepositoryInterface
+   * {@inheritdoc}
    */
-  protected $addressFormatRepository;
-
-  /**
-   * The country repository.
-   *
-   * @var \CommerceGuys\Addressing\Country\CountryRepositoryInterface
-   */
-  protected $countryRepository;
-
-  /**
-   * The subdivision repository.
-   *
-   * @var \CommerceGuys\Addressing\Subdivision\SubdivisionRepositoryInterface
-   */
-  protected $subdivisionRepository;
-
-  /**
-   * Constructs an AddressTrimByHomecountryFormatter object.
-   *
-   * @param string $plugin_id
-   *   The plugin_id for the formatter.
-   * @param mixed $plugin_definition
-   *   The plugin implementation definition.
-   * @param \Drupal\Core\Field\FieldDefinitionInterface $field_definition
-   *   The definition of the field to which the formatter is associated.
-   * @param array $settings
-   *   The formatter settings.
-   * @param string $label
-   *   The formatter label display setting.
-   * @param string $view_mode
-   *   The view mode.
-   * @param array $third_party_settings
-   *   Any third party settings.
-   * @param \CommerceGuys\Addressing\AddressFormat\AddressFormatRepositoryInterface $address_format_repository
-   *   The address format repository.
-   * @param \CommerceGuys\Addressing\Country\CountryRepositoryInterface $country_repository
-   *   The country repository.
-   * @param \CommerceGuys\Addressing\Subdivision\SubdivisionRepositoryInterface $subdivision_repository
-   *   The subdivision repository.
-   */
-  public function __construct($plugin_id, $plugin_definition, FieldDefinitionInterface $field_definition, array $settings, $label, $view_mode, array $third_party_settings, AddressFormatRepositoryInterface $address_format_repository, CountryRepositoryInterface $country_repository, SubdivisionRepositoryInterface $subdivision_repository) {
-    parent::__construct($plugin_id, $plugin_definition, $field_definition, $settings, $label, $view_mode, $third_party_settings);
-
-    $this->addressFormatRepository = $address_format_repository;
-    $this->countryRepository = $country_repository;
-    $this->subdivisionRepository = $subdivision_repository;
+  public static function defaultSettings(): array {
+    return ['countries' => ['US']] + parent::defaultSettings();
   }
 
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container, array $configuration, $pluginId, $pluginDefinition) {
-    // @see \Drupal\Core\Field\FormatterPluginManager::createInstance().
-    return new static(
-      $pluginId,
-      $pluginDefinition,
-      $configuration['field_definition'],
-      $configuration['settings'],
-      $configuration['label'],
-      $configuration['view_mode'],
-      $configuration['third_party_settings'],
-      $container->get('address.address_format_repository'),
-      $container->get('address.country_repository'),
-      $container->get('address.subdivision_repository')
-    );
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function viewElements(FieldItemListInterface $items, $langcode) {
-    $elements = [];
-    foreach ($items as $delta => $item) {
-      $elements[$delta] = $this->viewElement($item, $langcode);
-    }
-
-    return $elements;
-  }
-
-  /**
-   * Builds a renderable array for a single address item.
-   *
-   * @param \Drupal\address\AddressInterface $address
-   *   The address.
-   * @param string $langcode
-   *   The language that should be used to render the field.
-   *
-   * @return array
-   *   A renderable array.
-   */
-  protected function viewElement(AddressInterface $address, $langcode) {
-    $country_code = $address->getCountryCode();
-    $countries = $this->countryRepository->getList();
-    $address_format = $this->addressFormatRepository->get($country_code);
-    $values = $this->getValues($address, $address_format);
-
-    $element = [
-      '#theme' => 'address_trim_by_homecountry',
-      '#trim' => $values['trimTrue'],
-      '#given_name' => $values['givenName'],
-      '#additional_name' => $values['additionalName'],
-      '#family_name' => $values['familyName'],
-      '#organization' => $values['organization'],
-      '#address_line1' => $values['addressLine1'],
-      '#address_line2' => $values['addressLine2'],
-      '#postal_code' => $values['postalCode'],
-      '#sorting_code' => $values['sortingCode'],
-      '#administrative_area' => $values['administrativeArea'],
-      '#locality' => $values['locality'],
-      '#dependent_locality' => $values['dependentLocality'],
-      '#country' => [
-        'code' => $country_code,
-        'name' => $countries[$country_code],
-      ],
-      '#address' => $address,
-      '#view_mode' => $this->viewMode,
-      '#cache' => [
-        'contexts' => [
-          'languages:' . LanguageInterface::TYPE_INTERFACE,
-        ],
-      ],
+  public function settingsForm(array $form, FormStateInterface $form_state): array {
+    $form = parent::settingsForm($form, $form_state);
+    $form['countries'] = [
+      '#type' => 'select',
+      '#title' => $this->t('Home countries'),
+      '#description' => $this->t('Addresses in these countries are shown without the country.'),
+      '#options' => $this->countryRepository->getList(),
+      '#default_value' => $this->getSetting('countries'),
+      '#multiple' => TRUE,
+      '#size' => 10,
+      '#required' => TRUE,
+      '#element_validate' => [[static::class, 'validateCountries']],
     ];
-
-    return $element;
+    return $form;
   }
 
   /**
-   * Gets the address values used for rendering.
-   *
-   * @param \Drupal\address\AddressInterface $address
-   *   The address.
-   * @param \CommerceGuys\Addressing\AddressFormat\AddressFormat $address_format
-   *   The address format.
-   *
-   * @return array
-   *   The values, keyed by address field.
+   * Turns the selected countries into a plain list.
    */
-  protected function getValues(AddressInterface $address, AddressFormat $address_format) {
-    $values = [];
-    foreach (AddressField::getAll() as $field) {
-      $getter = 'get' . ucfirst($field);
-      $values[$field] = $address->$getter();
-    }
+  public static function validateCountries(array $element, FormStateInterface $form_state): void {
+    $form_state->setValueForElement($element, array_values($element['#value']));
+  }
 
-    $original_values = [];
+  /**
+   * {@inheritdoc}
+   */
+  public function settingsSummary(): array {
+    $names = array_intersect_key($this->countryRepository->getList(), array_flip($this->getSetting('countries')));
+    return [
+      $this->t('Home countries: @countries', ['@countries' => implode(', ', $names)]),
+    ];
+  }
 
-    //hack until we build config
-    $homecountries_to_match = array("US");
-    $postal_candidate = $address->getCountryCode();
-    $values['trimTrue'] = in_array($postal_candidate, $homecountries_to_match);
-    // end hack
-    $subdivision_fields = $address_format->getUsedSubdivisionFields();
-    $parents = [];
-    foreach ($subdivision_fields as $index => $field) {
-      $value = $values[$field];
-      // The template needs access to both the subdivision code and name.
-      $values[$field] = [
-        'code' => $value,
-        'name' => '',
-      ];
-
-      if (empty($value)) {
-        // This level is empty, so there can be no sublevels.
-        break;
-      }
-      $parents[] = $index ? $original_values[$subdivision_fields[$index - 1]] : $address->getCountryCode();
-      $subdivision = $this->subdivisionRepository->get($value, $parents);
-      if (!$subdivision) {
-        break;
-      }
-
-      // Remember the original value so that it can be used for $parents.
-      $original_values[$field] = $value;
-      // Replace the value with the expected code.
-      if (Locale::matchCandidates($address->getLocale(), $subdivision->getLocale())) {
-        $values[$field] = [
-          'code' => $subdivision->getLocalCode(),
-          'name' => $subdivision->getLocalName(),
-        ];
-      }
-      else {
-        $values[$field] = [
-          'code' => $subdivision->getCode(),
-          'name' => $subdivision->getName(),
-        ];
-      }
-
-      if (!$subdivision->hasChildren()) {
-        // The current subdivision has no children, stop.
-        break;
-      }
-    }
-
-    return $values;
+  /**
+   * {@inheritdoc}
+   */
+  protected function isTrimmed(AddressInterface $address): bool {
+    return in_array($address->getCountryCode(), $this->getSetting('countries'), TRUE);
   }
 
 }

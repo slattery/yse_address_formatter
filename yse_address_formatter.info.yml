@@ -1,10 +1,8 @@
----
-core: 8.x
-core_version_requirement: '^8 || ^9 || ^10'
+name: 'YSE Trim Address Formatters'
+type: module
+description: 'Provides address formatters that leave out the parts local readers do not need.'
+package: Address
+version: v3.0.0
+core_version_requirement: ^11.5
 dependencies:
   - address:address
-description: 'Provides trimmed formatter for address field.'
-name: 'YSE Trim Address Formatters'
-package: Address
-type: module
-version: v1.4.3

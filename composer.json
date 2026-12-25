@@ -1,6 +1,11 @@
 {
   "name": "slattery/yse_address_formatter",
-  "description": "campus-aware address formats",
+  "description": "Provides address formatters that leave out the parts local readers do not need.",
   "type": "drupal-custom-module",
-  "license": "GPL-2.0-or-later"
+  "license": "GPL-2.0-or-later",
+  "require": {
+    "php": ">=8.3",
+    "drupal/address": "^2.0",
+    "drupal/core": "^11.5"
+  }
 }
